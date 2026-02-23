@@ -1,0 +1,2 @@
+# matematica_santiago_fiore_distribucion_uniforme
+Simulador para estudiar la distribución uniforme.
