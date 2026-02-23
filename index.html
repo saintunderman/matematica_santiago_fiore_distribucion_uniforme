@@ -1,0 +1,856 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Distribución Uniforme — Análisis Visual Interactivo</title>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  
+  <!-- MathJax Configuration -->
+  <script>
+    window.MathJax = {
+      tex: {
+        inlineMath: [['$', '$'], ['\\(', '\\)']],
+        displayMath: [['$$', '$$'], ['\\[', '\\]']],
+        processEscapes: true,
+        processEnvironments: true
+      },
+      options: {
+        skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre']
+      }
+    };
+  </script>
+  <script type="text/javascript" id="MathJax-script" async
+    src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js">
+  </script>
+  
+  <!-- Chart.js Library -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
+
+  <style>
+    /* --- Base & Theme Variables --- */
+    :root {
+      --bg-primary: #ffffff;
+      --bg-secondary: #f8fafc;
+      --bg-card: #ffffff;
+      --glass: rgba(255, 255, 255, 0.95);
+      --glass-border: rgba(0, 0, 0, 0.08);
+      --text-primary: #1e293b;
+      --text-secondary: #334155;
+      --text-muted: #64748b;
+      --accent-blue: #3b82f6;
+      --accent-red: #ef4444;
+      --accent-amber: #f59e0b;
+      --accent-green: #10b981;
+      --accent-purple: #8b5cf6;
+      --accent-orange: #f97316;
+      --success: #22c55e;
+      --danger: #ef4444;
+      --radius: 16px;
+      /* Main accent color is now violet */
+      --main-accent: var(--accent-purple);
+      --shadow-glow: 0 0 30px rgba(139, 92, 246, 0.2);
+      --shadow-card: 0 4px 25px rgba(0, 0, 0, 0.08);
+      --border-light: rgba(0, 0, 0, 0.06);
+    }
+
+    [data-theme="dark"] {
+      --bg-primary: #0a0f1c;
+      --bg-secondary: #1a1f2e;
+      --bg-card: rgba(26, 31, 46, 0.95);
+      --glass: rgba(255, 255, 255, 0.03);
+      --glass-border: rgba(255, 255, 255, 0.08);
+      --text-primary: #f1f5f9;
+      --text-secondary: #e2e8f0;
+      --text-muted: #94a3b8;
+      --border-light: rgba(255, 255, 255, 0.08);
+    }
+
+    /* --- General Styles --- */
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      min-height: 100vh;
+      padding: 2rem;
+      -webkit-font-smoothing: antialiased;
+      transition: all 0.3s ease;
+    }
+
+    [data-theme="dark"] body {
+      background: 
+        radial-gradient(circle at 15% 15%, rgba(139, 92, 246, 0.08) 0%, transparent 45%),
+        radial-gradient(circle at 85% 85%, rgba(59, 130, 246, 0.08) 0%, transparent 45%),
+        linear-gradient(135deg, var(--bg-primary) 0%, #0f1419 100%);
+    }
+
+    .container { max-width: 1200px; margin: 0 auto; }
+
+    /* --- Header & Theming --- */
+    header {
+      text-align: center; margin-bottom: 3rem; padding: 3rem 2rem;
+      background: var(--bg-card); backdrop-filter: blur(30px);
+      border: 1px solid var(--border-light); border-radius: var(--radius);
+      box-shadow: var(--shadow-card); position: relative; overflow: hidden;
+    }
+
+    .theme-toggle {
+      position: absolute; top: 1rem; right: 1rem; background: var(--glass);
+      border: 1px solid var(--border-light); border-radius: 50px;
+      padding: 0.5rem 1rem; cursor: pointer; font-size: 0.9rem;
+      color: var(--text-secondary); transition: all 0.3s ease; z-index: 10;
+    }
+    .theme-toggle:hover { background: var(--main-accent); color: white; transform: scale(1.05); }
+
+    header h1 {
+      font-size: clamp(2.2rem, 5vw, 3.5rem); font-weight: 700;
+      background: linear-gradient(135deg, var(--main-accent) 0%, var(--accent-blue) 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+      margin-bottom: 1.5rem; position: relative; z-index: 1;
+    }
+
+    header p {
+      font-size: 1.2rem; color: var(--text-secondary); max-width: 900px;
+      margin: 0 auto; line-height: 1.7; position: relative; z-index: 1;
+    }
+
+    /* --- Layout & Cards --- */
+    .grid { display: grid; grid-template-columns: 1fr; gap: 2.5rem; margin-bottom: 3rem; }
+    .card {
+      background: var(--bg-card); backdrop-filter: blur(30px);
+      border: 1px solid var(--border-light); border-radius: var(--radius); padding: 2.5rem;
+      box-shadow: var(--shadow-card); position: relative; overflow: hidden;
+      transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .card::before {
+      content: ''; position: absolute; top: 0; left: 0; right: 0; height: 4px;
+      background: linear-gradient(90deg, var(--main-accent), rgba(255,255,255,0.3));
+      border-radius: var(--radius) var(--radius) 0 0;
+    }
+    .card:hover { transform: translateY(-8px) scale(1.02); box-shadow: var(--shadow-card), var(--shadow-glow); }
+    .card-header { margin-bottom: 2rem; }
+    .card-title { display: flex; align-items: center; gap: 1rem; margin-bottom: 1rem; flex-wrap: wrap; }
+    .card-title h2 { font-size: 1.6rem; font-weight: 600; color: var(--text-primary); }
+    .notation {
+      font-family: 'JetBrains Mono', monospace; background: var(--glass); padding: 0.4rem 1rem;
+      border-radius: 12px; font-size: 0.95rem; color: var(--text-secondary); border: 1px solid var(--border-light);
+    }
+
+    /* --- Toggleable Sections & Formulas --- */
+    .toggle-button {
+      background: var(--main-accent); color: white; border: none; padding: 0.5rem 1rem;
+      border-radius: 20px; font-size: 0.85rem; font-weight: 500; cursor: pointer;
+      transition: all 0.3s ease; margin-left: auto;
+    }
+    .toggle-button:hover { background: var(--accent-blue); transform: scale(1.05); }
+    .toggle-button.formula-btn { background: var(--main-accent); }
+    .toggle-button.moments-btn { background: var(--accent-orange); }
+    .toggle-button.applications-btn { background: var(--accent-green); }
+
+    .formula-section {
+      margin: 1.5rem 0; padding: 0; background: transparent; border: none;
+      overflow: hidden; transition: all 0.5s ease; max-height: 0; opacity: 0;
+    }
+    .formula-section.show {
+      max-height: 1000px; opacity: 1; padding: 2rem; background: var(--glass);
+      border-radius: 16px; border: 1px solid var(--border-light); margin: 1.5rem 0;
+    }
+    .formula-title {
+      font-weight: 600; margin-bottom: 1rem; color: var(--text-primary);
+      font-size: 1rem; display: flex; align-items: center; gap: 0.5rem;
+    }
+    .formula-title::before { content: '∴'; color: var(--main-accent); font-size: 1.2rem; }
+    .formula {
+      margin: 1rem 0; padding: 1rem; background: rgba(0, 0, 0, 0.05);
+      border-radius: 12px; text-align: center; border: 1px solid var(--border-light);
+      overflow-x: auto;
+    }
+    [data-theme="dark"] .formula { background: rgba(0, 0, 0, 0.3); }
+    .formula-explanation {
+      background: rgba(139, 92, 246, 0.1); border-left: 4px solid var(--main-accent);
+      padding: 1rem 1.5rem; margin: 1.5rem 0; border-radius: 0 8px 8px 0;
+      font-size: 0.95rem; line-height: 1.6;
+    }
+    [data-theme="dark"] .formula-explanation { background: rgba(139, 92, 246, 0.15); }
+
+    /* --- Controls & Chart --- */
+    .controls { display: flex; gap: 0.5rem; margin-bottom: 1.5rem; flex-wrap: wrap; }
+    .meta { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 2rem; }
+    .chip {
+      background: var(--glass); color: var(--text-secondary); padding: 0.6rem 1.2rem;
+      border-radius: 25px; font-size: 0.9rem; font-weight: 500;
+      transition: all 0.3s ease; border: 1px solid var(--border-light);
+    }
+    .chip:hover { background: var(--main-accent); color: white; transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15); }
+
+    canvas {
+      width: 100% !important; height: 300px !important; border-radius: 16px;
+      background: linear-gradient(135deg, var(--glass), var(--bg-secondary));
+      border: 1px solid var(--border-light); margin: 1.5rem 0; display: block;
+      box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.05); cursor: pointer; transition: all 0.3s ease;
+    }
+    canvas:hover { box-shadow: 0 0 0 2px var(--main-accent), var(--shadow-card); }
+
+    .slider-container { margin: 1.5rem 0; }
+    .slider-row { display: flex; align-items: center; margin-bottom: 1rem; gap: 1rem; }
+    .slider-label { min-width: 100px; font-size: 0.9rem; color: var(--text-secondary); }
+    .slider-value {
+      min-width: 50px; text-align: center; font-family: 'JetBrains Mono', monospace; background: var(--glass);
+      padding: 0.3rem 0.8rem; border-radius: 12px; font-size: 0.9rem; color: var(--text-secondary); border: 1px solid var(--border-light);
+    }
+    .slider-wrapper { flex: 1; position: relative; padding: 15px 0; }
+    input[type="range"] {
+      width: 100%; height: 12px; border-radius: 6px; background: var(--glass);
+      outline: none; -webkit-appearance: none; appearance: none; position: relative; z-index: 2;
+    }
+    .slider-track {
+      position: absolute; height: 6px; top: 50%; transform: translateY(-50%);
+      left: 0; right: 0; background: var(--main-accent); opacity: 0.3; border-radius: 3px; z-index: 1;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none; width: 24px; height: 24px; border-radius: 50%;
+      background: var(--main-accent); cursor: pointer; 
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3), 0 0 0 1px rgba(139, 92, 246, 0.3);
+      border: 3px solid white; transition: all 0.2s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.15); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4); }
+    input[type="range"]::-moz-range-thumb {
+      width: 24px; height: 24px; border-radius: 50%; background: var(--main-accent);
+      cursor: pointer; border: 3px solid white; 
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3), 0 0 0 1px rgba(139, 92, 246, 0.3);
+      transition: all 0.2s ease;
+    }
+    input[type="range"]::-moz-range-thumb:hover { transform: scale(1.15); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4); }
+    .slider-limits { display: flex; justify-content: space-between; margin-top: 5px; font-size: 0.8rem; color: var(--text-muted); }
+
+    .legend { display: flex; align-items: center; gap: 1.5rem; margin-top: -0.5rem; margin-bottom: 2rem; justify-content: center; flex-wrap: wrap; }
+    .legend-item {
+      display: flex; align-items: center; gap: 0.75rem; font-size: 0.95rem;
+      color: var(--text-secondary); padding: 0.5rem 1rem; background: var(--glass);
+      border-radius: 12px; border: 1px solid var(--border-light);
+    }
+    .legend-dot { width: 14px; height: 6px; border-radius: 6px; box-shadow: 0 0 8px currentColor; }
+
+    /* --- Content Sections --- */
+    .info { margin-top: 1rem; }
+    .description { color: var(--text-secondary); line-height: 1.7; margin-bottom: 2rem; font-size: 1rem; }
+    .advantages-section { display: grid; gap: 1.5rem; }
+    .advantage, .disadvantage {
+      display: flex; gap: 1rem; align-items: flex-start; padding: 1.5rem;
+      border-radius: 16px; position: relative; transition: all 0.3s ease; border: 1px solid;
+    }
+    .advantage { background: linear-gradient(135deg, rgba(34, 197, 94, 0.08), rgba(34, 197, 94, 0.03)); border-color: rgba(34, 197, 94, 0.2); }
+    .disadvantage { background: linear-gradient(135deg, rgba(239, 68, 68, 0.08), rgba(239, 68, 68, 0.03)); border-color: rgba(239, 68, 68, 0.2); }
+    .advantage:hover, .disadvantage:hover { transform: translateX(8px); }
+    .advantage::before { content: '✓'; color: var(--success); font-weight: bold; font-size: 1.4rem; flex-shrink: 0; width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: rgba(34, 197, 94, 0.15); }
+    .disadvantage::before { content: '✗'; color: var(--danger); font-weight: bold; font-size: 1.4rem; flex-shrink: 0; width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: rgba(239, 68, 68, 0.15); }
+    .adv-label, .disadv-label { font-weight: 600; margin-bottom: 0.5rem; font-size: 0.9rem; letter-spacing: 0.5px; }
+    .adv-label { color: var(--success); }
+    .disadv-label { color: var(--danger); }
+    .adv-content, .disadv-content { color: var(--text-secondary); line-height: 1.6; font-size: 0.95rem; }
+
+    .applications-section { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.5rem; margin-top: 2rem; }
+    .application-card { background: var(--glass); border-radius: 16px; padding: 1.5rem; border: 1px solid var(--border-light); transition: all 0.3s ease; }
+    .application-card:hover { transform: translateY(-5px); box-shadow: var(--shadow-card); }
+    .app-icon { font-size: 2rem; margin-bottom: 1rem; color: var(--main-accent); }
+    .app-title { font-weight: 600; margin-bottom: 0.75rem; color: var(--text-primary); font-size: 1.1rem; }
+    .app-description { color: var(--text-secondary); line-height: 1.6; font-size: 0.95rem; }
+
+    /* --- Comparison Table --- */
+    .comparison-section { margin-top: 2rem; padding: 2rem; background: var(--glass); border-radius: 16px; border: 1px solid var(--border-light); }
+    .comparison-title { font-weight: 600; margin-bottom: 1.5rem; color: var(--text-primary); font-size: 1.2rem; text-align: center; }
+    .table-wrapper { overflow-x: auto; margin-top: 1rem; border-radius: 8px; }
+    .comparison-table { width: 100%; min-width: 600px; border-collapse: collapse; background: var(--bg-card); border-radius: 8px; overflow: hidden; box-shadow: var(--shadow-card); }
+    .comparison-table th, .comparison-table td { padding: 1rem; text-align: left; border-bottom: 1px solid var(--border-light); white-space: nowrap; }
+    .comparison-table th { background-color: var(--main-accent); color: white; font-weight: 600; }
+    .comparison-table tr:last-child td { border-bottom: none; }
+    .comparison-table tr:hover { background-color: var(--glass); }
+
+    /* --- Footer, Modal & MathJax --- */
+    footer { text-align: center; padding: 2rem; color: var(--text-muted); background: var(--bg-card); backdrop-filter: blur(30px); border: 1px solid var(--border-light); border-radius: var(--radius); margin-top: 2rem; }
+    footer a { color: var(--main-accent); text-decoration: none; font-weight: 500; transition: all 0.2s ease; }
+    footer a:hover { color: var(--accent-blue); text-decoration: underline; }
+    .MathJax { color: var(--text-secondary) !important; font-size: 1.1em !important; }
+    mjx-container[jax="CHTML"] { color: var(--text-secondary) !important; }
+
+    .modal {
+      display: none; position: fixed; z-index: 1000; left: 0; top: 0;
+      width: 100%; height: 100%; background-color: rgba(0, 0, 0, 0.7); backdrop-filter: blur(5px);
+      justify-content: center; align-items: center; opacity: 0; transition: opacity 0.3s ease;
+    }
+    .modal.show { display: flex; opacity: 1; }
+    .modal-content {
+      background-color: var(--bg-card); padding: 2rem; border-radius: var(--radius);
+      border: 1px solid var(--border-light); box-shadow: var(--shadow-card), 0 0 40px rgba(0, 0, 0, 0.2);
+      max-width: 90%; max-height: 90%; width: auto; position: relative;
+      transform: scale(0.9); transition: transform 0.3s ease;
+    }
+    .modal.show .modal-content { transform: scale(1); }
+    .close-modal {
+      position: absolute; top: 1rem; right: 1rem; font-size: 1.5rem; color: var(--text-muted);
+      cursor: pointer; background: var(--glass); width: 32px; height: 32px;
+      border-radius: 50%; display: flex; align-items: center; justify-content: center;
+      border: 1px solid var(--border-light); transition: all 0.2s ease;
+    }
+    .close-modal:hover { color: var(--danger); transform: rotate(90deg); }
+    .modal-canvas-container { position: relative; width: 700px; height: 450px; }
+    .modal-title { margin-bottom: 1.5rem; color: var(--text-primary); font-size: 1.4rem; text-align: center; }
+
+    /* --- Responsive Design --- */
+    @media (max-width: 768px) {
+      body { padding: 1rem; }
+      .grid { grid-template-columns: 1fr; gap: 2rem; }
+      .card { padding: 1.5rem; }
+      canvas { height: 240px !important; }
+      header { padding: 2rem 1.5rem; }
+      header h1 { font-size: 2rem; }
+      header p { font-size: 1rem; }
+      .card-title { flex-direction: column; align-items: flex-start; gap: 0.75rem; }
+      .card-title h2 { font-size: 1.4rem; }
+      .controls { justify-content: flex-start; flex-wrap: wrap; }
+      .toggle-button { font-size: 0.8rem; padding: 0.4rem 0.8rem; }
+      .slider-row { flex-direction: column; align-items: flex-start; gap: 0.5rem; }
+      .slider-label { min-width: auto; font-size: 0.85rem; }
+      .slider-wrapper { width: 100%; }
+      .meta { justify-content: flex-start; }
+      .chip { font-size: 0.85rem; padding: 0.5rem 1rem; }
+      .modal-content { padding: 1.5rem; width: 95%; }
+      .modal-canvas-container { width: 100%; height: 350px; }
+      .comparison-table { font-size: 0.85rem; }
+      .comparison-table th, .comparison-table td { padding: 0.75rem 0.5rem; }
+      .applications-section { grid-template-columns: 1fr; }
+      .legend { justify-content: flex-start; }
+      .legend-item { font-size: 0.85rem; }
+    }
+    @media (max-width: 480px) {
+      body { padding: 0.75rem; }
+      .card { padding: 1.25rem; }
+      header { padding: 1.5rem 1rem; }
+      header h1 { font-size: 1.75rem; }
+      header p { font-size: 0.95rem; }
+      .card-title h2 { font-size: 1.25rem; }
+      .formula-section.show { padding: 1.25rem; }
+      .formula { padding: 0.75rem; font-size: 0.9rem; }
+      .advantage, .disadvantage { padding: 1rem; font-size: 0.9rem; }
+      .modal-canvas-container { height: 280px; }
+      .comparison-table { font-size: 0.75rem; min-width: 500px; }
+      .comparison-table th, .comparison-table td { padding: 0.6rem 0.4rem; }
+      .theme-toggle { font-size: 0.8rem; padding: 0.4rem 0.8rem; }
+      .chip { font-size: 0.8rem; padding: 0.4rem 0.8rem; }
+      canvas { height: 220px !important; }
+    }
+  </style>
+</head>
+<body data-theme="light">
+  <div class="container">
+    <header>
+      <button class="theme-toggle" onclick="toggleTheme()" aria-label="Cambiar tema de color">🌙 Modo Oscuro</button>
+      <h1>Distribución Uniforme</h1>
+      <p>Un análisis interactivo de la distribución de probabilidad más fundamental. Explora cómo los parámetros $a$ y $b$ definen este modelo de equiprobabilidad, y descubre sus propiedades, fórmulas y aplicaciones clave en simulación y modelado.</p>
+    </header>
+
+    <main class="grid">
+      <section class="card">
+        <div class="card-header">
+          <div class="card-title">
+            <h2>Distribución Uniforme Continua</h2>
+            <code class="notation">$X \sim U(a, b)$</code>
+          </div>
+          
+          <div class="controls">
+            <button class="toggle-button formula-btn" onclick="toggleSection(this, 'uniform-formulas')">🔍 Ver Fórmulas</button>
+            <button class="toggle-button moments-btn" onclick="toggleSection(this, 'uniform-moments')">📊 Ver Momentos</button>
+            <button class="toggle-button applications-btn" onclick="toggleSection(this, 'uniform-applications')">📋 Ver Aplicaciones</button>
+          </div>
+
+          <div id="uniform-formulas" class="formula-section">
+            <div class="formula-title">Función de Densidad de Probabilidad (PDF)</div>
+            <div class="formula">$$
+            f(x; a, b) = 
+            \begin{cases} 
+              \frac{1}{b-a} & \text{para } a \le x \le b \\
+              0 & \text{en otro caso}
+            \end{cases}
+            $$</div>
+            <div class="description" style="font-size: 0.9rem; margin-top: 0.5rem;">
+              La densidad es constante dentro del intervalo $[a, b]$, lo que significa que todos los resultados en ese rango son igualmente probables. El área total bajo esta curva rectangular es 1.
+            </div>
+            
+            <div class="formula-title">Función de Distribución Acumulada (CDF)</div>
+            <div class="formula">$$
+            F(x; a, b) = 
+            \begin{cases} 
+              0 & \text{para } x < a \\
+              \frac{x-a}{b-a} & \text{para } a \le x \le b \\
+              1 & \text{para } x > b
+            \end{cases}
+            $$</div>
+             <div class="description" style="font-size: 0.9rem; margin-top: 0.5rem;">
+              La CDF representa la probabilidad $P(X \le x)$ y crece linealmente desde 0 hasta 1 dentro del intervalo de soporte.
+            </div>
+            
+            <div class="formula-title">Función Generadora de Momentos (MGF)</div>
+            <div class="formula">$M_X(t) = \frac{e^{tb} - e^{ta}}{t(b-a)}$</div>
+            
+            <div class="formula-explanation">
+              <p><strong>Intuición Clave: Equiprobabilidad.</strong> La distribución uniforme es el modelo matemático de la incertidumbre total dentro de un rango conocido. Si solo sabemos que un evento ocurrirá entre un valor mínimo $a$ y un máximo $b$, pero no tenemos información que favorezca a ninguna parte del rango, la distribución uniforme es la elección natural. Es la base de la generación de números aleatorios en computación.</p>
+            </div>
+          </div>
+
+          <div id="uniform-moments" class="formula-section">
+            <div class="formula-title">Momentos de la Distribución</div>
+            <div class="formula">
+                $\text{Media: } E[X] = \frac{a+b}{2}$
+                <br><br>
+                $\text{Varianza: } \text{Var}(X) = \frac{(b-a)^2}{12}$
+                <br><br>
+                $\text{Asimetría: } \gamma_1 = 0$
+                <br><br>
+                $\text{Curtosis (exceso): } \gamma_2 = -1.2$
+            </div>
+            
+            <div class="formula-explanation">
+              <p><strong>Interpretación de los momentos:</strong></p>
+              <ul style="padding-left: 1.5rem;">
+                <li>La <strong>media</strong> es simplemente el punto medio del intervalo $[a, b]$.</li>
+                <li>La <strong>varianza</strong> depende únicamente de la amplitud del intervalo ($b-a$). A mayor amplitud, mayor incertidumbre y varianza.</li>
+                <li>La <strong>asimetría</strong> es cero, lo que confirma que la distribución es perfectamente simétrica alrededor de su media.</li>
+                <li>La <strong>curtosis</strong> es negativa (platicúrtica), indicando que la distribución es más "plana" y tiene colas más ligeras que una distribución normal.</li>
+              </ul>
+            </div>
+          </div>
+
+          <div id="uniform-applications" class="formula-section">
+            <div class="formula-title">Aplicaciones Principales</div>
+            <div class="formula">
+              <ul style="text-align: left; list-style-type: none; padding-left: 0;">
+                <li>• <strong>Simulación y Monte Carlo:</strong> Es el punto de partida para generar números aleatorios de cualquier otra distribución (método de la transformada inversa).</li>
+                <li>• <strong>Modelado de Incertidumbre:</strong> Cuando solo se conocen los límites de una variable (ej. tolerancias de fabricación).</li>
+                <li>• <strong>Estadística Bayesiana:</strong> Se utiliza como un prior no informativo, representando la falta de conocimiento previo sobre un parámetro.</li>
+                <li>• <strong>Muestreo Aleatorio:</strong> Para seleccionar un elemento de una población con igual probabilidad.</li>
+                <li>• <strong>Modelado de Errores de Redondeo:</strong> El error al redondear un número a su entero más cercano se puede modelar como $U(-0.5, 0.5)$.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <div class="meta">
+          <span class="chip">Parámetros: $a, b \in \mathbb{R}$ con $a < b$</span>
+          <span class="chip">Dominio: $x \in [a, b]$</span>
+          <span class="chip">Forma: Rectangular, Simétrica</span>
+          <span class="chip">Soporte: Finito</span>
+        </div>
+
+        <div class="slider-container">
+          <div class="slider-row">
+            <span class="slider-label">Mínimo (a):</span>
+            <div class="slider-wrapper">
+              <input type="range" id="uniform-a" min="-10" max="10" step="0.5" value="2">
+            </div>
+            <span class="slider-value" id="uniform-a-value">2</span>
+          </div>
+          <div class="slider-row">
+            <span class="slider-label">Máximo (b):</span>
+            <div class="slider-wrapper">
+              <input type="range" id="uniform-b" min="-10" max="10" step="0.5" value="8">
+            </div>
+            <span class="slider-value" id="uniform-b-value">8</span>
+          </div>
+        </div>
+
+        <canvas id="plot-uniform" onclick="openModal('uniform')"></canvas>
+        <div class="legend">
+          <div class="legend-item">
+            <span class="legend-dot" style="background: var(--main-accent); color: var(--main-accent);"></span>
+            <span>Distribución Uniforme</span>
+          </div>
+          <div class="legend-item">
+            <button class="toggle-button" onclick="openModal('uniform')" style="margin: 0; font-size: 0.8rem; padding: 0.4rem 0.8rem;">
+              🔍 Ampliar Gráfico
+            </button>
+          </div>
+        </div>
+
+        <div class="comparison-section">
+          <div class="comparison-title">Comparación con Otras Distribuciones Clave</div>
+          <div class="table-wrapper">
+          <table class="comparison-table">
+            <thead>
+              <tr>
+                <th>Característica</th>
+                <th>Uniforme</th>
+                <th>Normal</th>
+                <th>Exponencial</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Forma</strong></td>
+                <td>Rectangular (plana)</td>
+                <td>Campana simétrica</td>
+                <td>Asimétrica, decreciente</td>
+              </tr>
+              <tr>
+                <td><strong>Parámetros</strong></td>
+                <td>Mínimo ($a$), Máximo ($b$)</td>
+                <td>Media ($\mu$), Desv. Estándar ($\sigma$)</td>
+                <td>Tasa ($\lambda$)</td>
+              </tr>
+              <tr>
+                <td><strong>Simetría</strong></td>
+                <td>Sí</td>
+                <td>Sí</td>
+                <td>No (sesgo a la derecha)</td>
+              </tr>
+              <tr>
+                <td><strong>Soporte</strong></td>
+                <td>Finito $[a, b]$</td>
+                <td>Infinito $(-\infty, \infty)$</td>
+                <td>Semi-infinito $[0, \infty)$</td>
+              </tr>
+              <tr>
+                <td><strong>Uso Típico</strong></td>
+                <td>Simulación, priors, incertidumbre acotada</td>
+                <td>Fenómenos naturales, errores de medida</td>
+                <td>Tiempos de espera, vida útil</td>
+              </tr>
+            </tbody>
+          </table>
+          </div>
+        </div>
+
+        <div class="info">
+          <p class="description">La distribución uniforme continua es posiblemente la más simple de todas las distribuciones de probabilidad. Describe una situación en la que todos los resultados dentro de un intervalo cerrado $[a, b]$ tienen exactamente la misma probabilidad de ocurrir. Debido a su simplicidad y a su propiedad de equiprobabilidad, es la piedra angular de la simulación por ordenador y los métodos de Monte Carlo, sirviendo como base para generar variables aleatorias de distribuciones mucho más complejas.</p>
+          
+          <div class="advantages-section">
+            <div class="advantage">
+              <div>
+                <div class="adv-label">VENTAJAS PRINCIPALES</div>
+                <div class="adv-content">• <strong>Simplicidad:</strong> Fácil de entender e implementar. Sus fórmulas son muy directas.<br>• <strong>Fundamental para simulación:</strong> La mayoría de los generadores de números aleatorios producen variables $U(0, 1)$, que luego se transforman.<br>• <strong>Parámetros intuitivos:</strong> Los límites $a$ y $b$ tienen una interpretación física clara.<br>• <strong>Modelo de mínima información:</strong> Representa la máxima incertidumbre dentro de un rango fijo.</div>
+              </div>
+            </div>
+            
+            <div class="disadvantage">
+              <div>
+                <div class="disadv-label">LIMITACIONES</div>
+                <div class="disadv-content">• <strong>Poco realista para muchos fenómenos:</strong> En la naturaleza, es raro que la probabilidad sea perfectamente constante y luego caiga a cero abruptamente.<br>• <strong>Límites estrictos:</strong> Asume que valores fuera de $[a, b]$ son imposibles, lo cual puede no ser siempre cierto.<br>• <strong>Media y varianza sensibles a los extremos:</strong> A diferencia de la normal, no tiene una "concentración" central de probabilidad.</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="applications-section">
+            <div class="application-card">
+              <div class="app-icon" aria-hidden="true">🎲</div>
+              <div class="app-title">Generación de Números Aleatorios</div>
+              <div class="app-description">Es la base de casi toda la simulación computacional. Las funciones `rand()` suelen generar números de una distribución $U(0, 1)$.</div>
+            </div>
+            
+            <div class="application-card">
+              <div class="app-icon" aria-hidden="true">⚙️</div>
+              <div class="app-title">Ingeniería y Tolerancias</div>
+              <div class="app-description">Modela la incertidumbre en las dimensiones de una pieza que debe estar dentro de un rango de tolerancia específico.</div>
+            </div>
+            
+            <div class="application-card">
+              <div class="app-icon" aria-hidden="true">📊</div>
+              <div class="app-title">Método de Monte Carlo</div>
+              <div class="app-description">Se utiliza para muestrear aleatoriamente un espacio de parámetros para estimar integrales complejas o analizar sistemas estocásticos.</div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <p>Desarrollado por <a href="https://sites.google.com/view/santiago-fiore/portada" target="_blank" rel="noopener noreferrer">Matemática Santiago Fiore</a></p>
+      <p style="margin-top: 0.5rem; font-size: 0.9rem;">Recurso educativo especializado en la distribución Uniforme</p>
+    </footer>
+
+  </div>
+
+  <!-- Modal para gráficos ampliados -->
+  <div id="chart-modal" class="modal">
+    <div class="modal-content">
+      <span class="close-modal" onclick="closeModal()" aria-label="Cerrar modal">&times;</span>
+      <h3 class="modal-title" id="modal-title">Distribución Uniforme</h3>
+      <div class="modal-canvas-container">
+        <canvas id="modal-canvas"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+
+      // --- THEME TOGGLE ---
+      function toggleTheme() {
+        const body = document.body;
+        const button = document.querySelector('.theme-toggle');
+        
+        if (body.getAttribute('data-theme') === 'dark') {
+          body.setAttribute('data-theme', 'light');
+          button.textContent = '🌙 Modo Oscuro';
+        } else {
+          body.setAttribute('data-theme', 'dark');
+          button.textContent = '☀️ Modo Claro';
+        }
+        
+        setTimeout(updateUniform, 100);
+      }
+      window.toggleTheme = toggleTheme;
+
+      // --- SECTION TOGGLE ---
+      function toggleSection(button, sectionId) {
+        const section = document.getElementById(sectionId);
+        const isShowing = section.classList.contains('show');
+        const buttonTextMap = {
+          'uniform-formulas': ['🔍 Ver Fórmulas', '🔍 Ocultar Fórmulas'],
+          'uniform-moments': ['📊 Ver Momentos', '📊 Ocultar Momentos'],
+          'uniform-applications': ['📋 Ver Aplicaciones', '📋 Ocultar Aplicaciones'],
+        };
+        
+        if (isShowing) {
+          section.classList.remove('show');
+          button.textContent = buttonTextMap[sectionId][0];
+        } else {
+          section.classList.add('show');
+          button.textContent = buttonTextMap[sectionId][1];
+          if (typeof MathJax !== 'undefined' && MathJax.typeset) {
+            setTimeout(() => MathJax.typeset([`#${sectionId}`]), 100);
+          }
+        }
+      }
+      window.toggleSection = toggleSection;
+
+      // --- MODAL FUNCTIONS ---
+      let modalChart = null;
+      function openModal() {
+        const modal = document.getElementById('chart-modal');
+        modal.classList.add('show');
+        setTimeout(createModalChart, 50);
+      }
+      function closeModal() {
+        const modal = document.getElementById('chart-modal');
+        modal.classList.remove('show');
+        if (modalChart) { modalChart.destroy(); modalChart = null; }
+      }
+      window.openModal = openModal;
+      window.closeModal = closeModal;
+      document.getElementById('chart-modal').addEventListener('click', (e) => {
+        if (e.target.id === 'chart-modal') closeModal();
+      });
+
+      // --- CHART LOGIC ---
+      function getThemeColors() {
+        const isDark = document.body.getAttribute('data-theme') === 'dark';
+        return {
+          text: isDark ? '#e2e8f0' : '#334155',
+          grid: isDark ? 'rgba(255, 255, 255, 0.15)' : 'rgba(0, 0, 0, 0.15)',
+        };
+      }
+      const chartOptions = (a, b, isModal = false) => {
+        const colors = getThemeColors();
+        const range = b - a;
+        return {
+          responsive: true, maintainAspectRatio: false,
+          animation: { duration: 0 }, // Sin animación para mejor performance
+          plugins: { 
+            legend: { display: false }, 
+            tooltip: { 
+              mode: 'index', 
+              intersect: false,
+              callbacks: {
+                title: (items) => `x = ${items[0].parsed.x.toFixed(2)}`,
+                label: (item) => `f(x) = ${item.parsed.y.toFixed(4)}`
+              }
+            }
+          },
+          interaction: { mode: 'nearest', axis: 'x', intersect: false },
+          scales: {
+            x: { 
+              type: 'linear', 
+              min: a - range * 0.5, 
+              max: b + range * 0.5,
+              title: { display: true, text: 'x', color: colors.text, font: { size: 14, weight: '600' } }, 
+              ticks: { color: colors.text }, 
+              grid: { color: colors.grid } 
+            },
+            y: { 
+              title: { display: true, text: 'f(x)', color: colors.text, font: { size: 14, weight: '600' } }, 
+              ticks: { color: colors.text }, 
+              grid: { color: colors.grid }, 
+              beginAtZero: true 
+            }
+          },
+          elements: { point: { radius: 0 }, line: { tension: 0, borderWidth: isModal ? 4 : 3 } }
+        };
+      };
+      
+      let mainChart = null;
+      let cachedDataPoints = null; // Cache para reutilizar array
+
+      function generateUniformData(a, b) {
+        const range = b - a;
+        const height = 1 / range;
+        const padding = range * 0.3;
+        
+        // Optimización: reutilizar array existente para evitar allocación de memoria
+        if (!cachedDataPoints) {
+          cachedDataPoints = [
+            { x: 0, y: 0 },
+            { x: 0, y: 0 },
+            { x: 0, y: 0 },
+            { x: 0, y: 0 },
+            { x: 0, y: 0 },
+            { x: 0, y: 0 }
+          ];
+        }
+        
+        // Actualizar valores en lugar de crear nuevos objetos
+        cachedDataPoints[0].x = a - padding; cachedDataPoints[0].y = 0;
+        cachedDataPoints[1].x = a; cachedDataPoints[1].y = 0;
+        cachedDataPoints[2].x = a; cachedDataPoints[2].y = height;
+        cachedDataPoints[3].x = b; cachedDataPoints[3].y = height;
+        cachedDataPoints[4].x = b; cachedDataPoints[4].y = 0;
+        cachedDataPoints[5].x = b + padding; cachedDataPoints[5].y = 0;
+        
+        return cachedDataPoints;
+      }
+
+      function createUniformChart(canvasId, isModal = false) {
+        const ctx = document.getElementById(canvasId).getContext('2d');
+        const a = parseFloat(document.getElementById('uniform-a').value);
+        const b = parseFloat(document.getElementById('uniform-b').value);
+        
+        const dataPoints = generateUniformData(a, b);
+
+        const datasets = [{
+          label: `U(${a.toFixed(1)}, ${b.toFixed(1)})`,
+          data: dataPoints,
+          borderColor: '#8b5cf6',
+          borderWidth: isModal ? 4 : 3,
+          fill: true,
+          backgroundColor: 'rgba(139, 92, 246, 0.2)',
+          segment: {
+            // Líneas punteadas para discontinuidades verticales
+            borderDash: (ctx) => {
+              const p0 = ctx.p0DataIndex;
+              const p1 = ctx.p1DataIndex;
+              // Segmentos verticales (discontinuidades): punteados
+              if ((p0 === 1 && p1 === 2) || (p0 === 3 && p1 === 4)) {
+                return [5, 5];
+              }
+              return []; // Líneas sólidas para el resto
+            }
+          }
+        }];
+        
+        const chartInstance = isModal ? modalChart : mainChart;
+        if (chartInstance) chartInstance.destroy();
+        
+        return new Chart(ctx, {
+          type: 'line', 
+          data: { datasets }, 
+          options: chartOptions(a, b, isModal),
+          plugins: [{
+            id: 'customCanvasBackgroundColor',
+            beforeDraw: (chart) => {
+              const ctx = chart.canvas.getContext('2d');
+              ctx.save();
+              ctx.globalCompositeOperation = 'destination-over';
+              ctx.fillStyle = getComputedStyle(document.body).getPropertyValue('--bg-card').trim();
+              ctx.fillRect(0, 0, chart.width, chart.height);
+              ctx.restore();
+            }
+          }]
+        });
+      }
+
+      function createModalChart() {
+        const a = parseFloat(document.getElementById('uniform-a').value);
+        const b = parseFloat(document.getElementById('uniform-b').value);
+        
+        if (modalChart) modalChart.destroy();
+        modalChart = createUniformChart('modal-canvas', true);
+        
+        // Actualizar título del modal
+        document.getElementById('modal-title').textContent = `Distribución Uniforme U(${a.toFixed(1)}, ${b.toFixed(1)})`;
+      }
+
+      let animationFrameId = null;
+      let lastChangedSlider = null; // Track último slider modificado
+      
+      function updateUniform(e) {
+        // Guardar referencia al slider que cambió
+        if (e && e.target) lastChangedSlider = e.target.id;
+        
+        // Cancelar actualización pendiente
+        if (animationFrameId) cancelAnimationFrame(animationFrameId);
+        
+        // Usar requestAnimationFrame para sincronizar con el refresco de pantalla
+        animationFrameId = requestAnimationFrame(() => {
+          const aSlider = document.getElementById('uniform-a');
+          const bSlider = document.getElementById('uniform-b');
+          let a = parseFloat(aSlider.value);
+          let b = parseFloat(bSlider.value);
+          const step = parseFloat(aSlider.step);
+
+          // Validación robusta: asegurar a < b
+          if (a >= b) {
+            if (lastChangedSlider === 'uniform-a') {
+              b = a + step;
+              bSlider.value = b;
+            } else {
+              a = b - step;
+              aSlider.value = a;
+            }
+          }
+
+          // Actualización de valores mostrados
+          document.getElementById('uniform-a-value').textContent = a.toFixed(1);
+          document.getElementById('uniform-b-value').textContent = b.toFixed(1);
+          
+          if (mainChart) {
+            const dataPoints = generateUniformData(a, b);
+            const range = b - a;
+            
+            // Actualización directa sin reconstruir objetos
+            mainChart.data.datasets[0].data = dataPoints;
+            mainChart.data.datasets[0].label = `U(${a.toFixed(1)}, ${b.toFixed(1)})`;
+            
+            // Sincronizar límites del eje X para evitar "saltos"
+            mainChart.options.scales.x.min = a - range * 0.5;
+            mainChart.options.scales.x.max = b + range * 0.5;
+            
+            mainChart.update('none'); // Sin animación para máxima fluidez
+          } else {
+            mainChart = createUniformChart('plot-uniform');
+          }
+          
+          animationFrameId = null;
+        });
+      }
+      window.updateUniform = updateUniform;
+      
+      // --- EVENT LISTENERS ---
+      // Usar addEventListener en lugar de inline oninput para mejor práctica
+      document.getElementById('uniform-a').addEventListener('input', updateUniform);
+      document.getElementById('uniform-b').addEventListener('input', updateUniform);
+
+      // --- INITIALIZE ---
+      // Wait for fonts to load before rendering chart for better text rendering
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(() => {
+          updateUniform();
+        });
+      } else {
+        updateUniform();
+      }
+
+    });
+  </script>
+</body>
+</html>
